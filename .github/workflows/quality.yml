@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: Required quality
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    container: ghcr.io/cpeter1207/rpt-advanced-quality-debian13:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check packaging and contract test sources
+        shell: bash
+        run: |
+          for script in build-package.sh tests/*.sh; do bash -n "$script"; done
+          shellcheck build-package.sh tests/*.sh
+          rustfmt --edition 2024 --check tests/validator.rs
+  package:
+    if: github.event_name == 'pull_request'
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: ghcr.io/cpeter1207/rpt-advanced-quality-debian13:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Bootstrap only until a released media validator is available.
+      - uses: actions/checkout@v7
+        with:
+          repository: cpeter1207/rpt_advanced
+          ref: 5751f384244e64f838729e7de3315a32d9042ef8
+          path: .work/controller
+          persist-credentials: false
+      - uses: cpeter1207/rpt_advanced-workflows/.github/actions/install-shared-dependencies@main
+        with:
+          manifest: .work/controller/.github/dependencies.json
+          install: 'true'
+      - name: Check the installed pack against the v1 consumer
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          test "$(dpkg --print-architecture)" = "$EXPECTED_ARCH"
+          bash tests/build-validator.sh .work/controller .work/validator
+          bash tests/package-smoke.sh .work/validator

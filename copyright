@@ -1,0 +1,14 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: RPT Advanced US English message catalog
+Source: https://github.com/cpeter1207/rpt-advanced-lang-en-us
+Comment: messages/en-US.ftl originated in cpeter1207/rpt_advanced at
+ 5751f384244e64f838729e7de3315a32d9042ef8.
+
+Files: *
+Copyright: 2026 Chris Peterson and rpt_advanced contributors
+License: GPL-2.0-or-later
+ This program is free software; you can redistribute it and/or modify it under
+ the terms of the GNU General Public License version 2, or (at your
+ option) any later version.
+ .
+ On Debian systems, the complete text is in /usr/share/common-licenses/GPL-2.
