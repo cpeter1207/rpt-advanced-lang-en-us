@@ -19,7 +19,8 @@ jobs:
         run: |
           for script in build-package.sh tests/*.sh; do bash -n "$script"; done
           shellcheck build-package.sh tests/*.sh
-          rustfmt --edition 2024 --check tests/validator.rs
+          ruff check tests/*.py
+          ruff format --check tests/*.py
   package:
     if: github.event_name == 'pull_request'
     needs: preflight
@@ -37,22 +38,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Bootstrap only until a released media validator is available.
-      - uses: actions/checkout@v7
-        with:
-          repository: cpeter1207/rpt_advanced
-          ref: 5751f384244e64f838729e7de3315a32d9042ef8
-          path: .work/controller
-          persist-credentials: false
-      - uses: cpeter1207/rpt_advanced-workflows/.github/actions/install-shared-dependencies@main
-        with:
-          manifest: .work/controller/.github/dependencies.json
-          install: 'true'
-      - name: Check the installed pack against the v1 consumer
+      - name: Check the installed pack with the signed native catalog v1 runtime
         shell: bash
         env:
           EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
           test "$(dpkg --print-architecture)" = "$EXPECTED_ARCH"
-          bash tests/build-validator.sh .work/controller .work/validator
-          bash tests/package-smoke.sh .work/validator
+          bash tests/check-signed.sh
