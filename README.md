@@ -23,38 +23,36 @@ previous compatible package version and repeat that activation.
 Edit [messages/en-US.ftl](messages/en-US.ftl). Preserve the required IDs,
 `.text`, `.tts` and `.morse` attributes, typed arguments and the 127-byte
 limit per rendered form. See the [Fluent decision](https://github.com/cpeter1207/rpt_advanced/blob/5751f384/doc/architecture/decisions/0041-fluent-localized-controller-telemetry.md)
-and [consumer validation](https://github.com/cpeter1207/rpt_advanced/blob/5751f384/rust/core/src/messages.rs#L1477).
-The validator reads the candidate as the English baseline so embedded
-English cannot fill in a missing form.
+and the [catalog v1 API](https://github.com/cpeter1207/librptadvmedia/blob/v0.1.0-alpha2/include/rptadvmedia/rptadvmedia_catalog.h).
+The test calls the prebuilt library's `from_sources` function with the
+candidate as the only English baseline. Installed catalogs and administrator
+overrides cannot fill in a missing form.
 
-On Debian 13 with an already built v1 validator, run
-
-```sh
-bash tests/package-smoke.sh /path/to/validator
-```
-
-The test installs into a disposable package database. It checks the
-payload, ownership, malformed and missing catalogs, independent fallback,
-a changed speech form, downgrade, purge and reinstall. It keeps both old
-host paths and both administrator paths intact.
-
-For the initial package only, no released validator exists. The pull request
-builds a test executable from the pinned Core checkout and runs the original
-message tests on native amd64 and arm64. To reproduce it, use controller
-commit `5751f384244e64f838729e7de3315a32d9042ef8` with its locked Rust
-toolchain and released provider development packages.
+The native Debian 13 amd64 and arm64 pull-request jobs download
+`librptadvmedia1 (>= 0.1.0~alpha2-1)` from the signed project APT archive.
+In a disposable Debian 13 quality container, run the same check with
 
 ```sh
-bash tests/build-validator.sh /path/to/rpt_advanced .work/validator
-bash tests/package-smoke.sh .work/validator
+bash tests/check-signed.sh
 ```
 
-Before subsequent wording-only releases, replace the bootstrap build step
-with the released prebuilt validators for supported consumers. Run the same
-installed-pack test against each. The validator accepts one file path,
-fails on an invalid baseline and emits the rendered `no-links` forms so
-the test can compare installed versions. The package build itself requires
-only Bash, GNU core utilities and Debian packaging tools.
+To test a previously verified native runtime package offline, run
+
+```sh
+bash tests/package-smoke.sh /path/to/librptadvmedia1_0.1.0~alpha2-1_amd64.deb
+```
+
+The test extracts the runtime into temporary storage and installs the pack
+into a disposable package database. Python 3's `ctypes` calls the shared
+library directly. No controller checkout or compiler is needed. The test
+checks payload, ownership, invalid and incomplete catalogs, the peer
+argument in all three forms, and independent fallback for each form.
+Three trial upgrades change one `no-links` form at a time. The test uses
+`jq` to verify the exact new wording and the two unchanged forms. Each
+downgrade must restore all three original values. The test also purges
+and reinstalls the pack, keeping both old host paths and both administrator
+paths intact. The package build itself requires only Bash, GNU core
+utilities and Debian packaging tools.
 
 ## Release
 
